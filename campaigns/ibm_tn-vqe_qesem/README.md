@@ -124,8 +124,11 @@ run saw. Jobs and QPU time are the twin's until a run is collected.
   `hf-approx` local minimum.
 - **RealAmplitudes TN-VQE (cases 2 and 6) keeps most of the network's
   gain**, 3.4 mHa against VQE's 15.0, but stalls there while its twin
-  descends to 1.0–1.6. Its measured energies follow shot noise of a few
-  mHa. Two interruptions, neither from the run itself, were recovered by
+  descends to 1.0–1.6. Its measured energies read about 9 mHa lower
+  than case 1's, some below FCI, for a reason not yet found, so its
+  best measured value does not compare with case 1's
+  ([details](docs/hardware_runs.md#low-measured-energies-on-cases-2-and-6)).
+  Two interruptions, neither from the run itself, were recovered by
   replaying IBM's job files offline.
 - **The tUPS runs stall on the device.** VQE (case 3) ends at 21.7
   against its twin's 13.5, and TN-VQE (case 4) at 13.7 against 4.4, so

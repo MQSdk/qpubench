@@ -76,11 +76,41 @@ the same way (`results/hardware_runs.case6_try1_replay.ndjson`), and
 with case 2's first attempt they are case 2's result: 8 of the 12
 sweeps. From the resume at 3.1 mHa the final state stays at 3.2–4.4 mHa
 through sweep 8 while twin 207 descends to 1.0–1.6, so the device run
-stalled instead of converging more slowly. After the starting
-evaluation its measured energies sit within 5 mHa of the final state
-(twin 207's are 6–12 mHa high), twice below FCI, the lowest at
-−0.9 mHa: consistent with shot noise of a few mHa that each sweep's
-updates follow rather than the energy.
+stalled instead of converging more slowly.
+
+## Low measured energies on cases 2 and 6
+
+After their first sweep, the device's RealAmplitudes TN-VQE runs read
+close to their exact energy: measured minus exact is −4.7 to 4.4 mHa,
+about 1 on average. Case 1, VQE on the same family and device, reads
+5.8–15.7 mHa high, about 10 on average, as do the twins (4–18 mHa for
+203 and 207). Two of case 6's sweeps (1 and 5) read 4.5 mHa below
+exact, which puts them below FCI, since the exact energy is only
+3–4 mHa above it.
+
+It is not the replay: replayed case 4 gives Cebule's own case 4 record
+to 0.1 mHa on every sweep the two share, and the replay checks every
+job's circuits and parameters against what IBM ran. Nor is it TN-VQE
+fitting its network to the device's errors, though θ is optimised
+classically on the very data the reported energy comes from. At a
+fixed φ a change of θ is served from the measurement cache, so the
+energy that closes each sweep is the measurement taken at the sweep's
+final φ, evaluated at the θ fitted to it. Replaying cases 2 and 6 with
+that data captured, the bias (measured minus exact) at the fitted θ
+matches the bias at random θ within 0.02 rad of it to a few tenths of
+a mHa in every sweep. The dips are a whole measurement reading low,
+whatever θ it is read at: the spread between jobs, about ±4 mHa, the
+same as case 1's, and the same point measured on two days (case 2's
+sweep 2, which case 6 resumes from) read 4.4 and 7.7 mHa high.
+
+Why the TN-VQE points read about 9 mHa lower on average is open. It is
+not the damping, which is 0.98–0.99 on all three runs, nor decay
+towards |0000⟩, which is the Hartree-Fock state, 25–28 mHa above FCI,
+in both the plain and the network's frame. Case 1 ran on
+{83, 92, 93, 102, 103} and cases 2 and 6 on {92, 101–103, 112–114}, so
+the qubits differ with the method, and these runs cannot separate the
+two. Either way, a TN-VQE run's measured energy on the device does not
+compare with a VQE run's: the final-state energies do.
 
 ## Qubit layout
 
