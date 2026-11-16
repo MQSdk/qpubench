@@ -196,22 +196,26 @@ older one does not apply the correction.
 
 ## Cost
 
-About 3.2 h of QPU time for the six rows, 3.0 h as it will be
-spent, with case 2 finished by its first attempt (about 4 min) and case
-6 rather than rerun; priced by
-`utils/estimate_ibm_cost.py` from each run's recorded jobs and circuits
-per job, the twin's until the run is collected (see
-[ibm_cost_estimator.md](../../../docs/integrations/ibm_cost_estimator.md)).
-qiskit-ibm-runtime ships no snapshot of `ibm_phoenix`, so the estimate
-transpiles against `ibm_berlin`'s (`PRICING_CALIBRATION`). The time per
-shot and per job are fitted to case 1, which IBM billed at 15 min 31 s
-for 158 jobs and 31.2 M shots: its execution spans give 7.58 µs per shot
-(`PRICING_SHOT_TIME_US`; IBM states 109.7 kHz MCPS, 9.12 µs), and the
-billed time left over is 4.39 s per job (`PRICING_JOB_OVERHEAD_S`),
-against IBM's stated 2 s. The overhead is about three quarters of case
-1's time, so batching (`Reduce_Job_Submissions`) is what keeps the
-total down: the twins send 341 jobs over 6 sweeps where the unbatched
-runs sent 1,310.
+IBM billed 464 RU for the eight runs (`all_time-workloads.csv` in the
+workload folder, one RU taken as one minute), against about 3.5 h
+estimated. Fitted to every billed job, the time is 2.25 s per job plus
+12.8 µs per shot plus 0.087 µs per shot for each CZ in the circuit: a
+shot takes about 13.5 µs on RealAmplitudes (8 CZ), 19 µs on 1-layer
+tUPS (75) and 25 µs on 2-layer tUPS (146), within 1.7 s per job.
+
+The estimate (`utils/estimate_ibm_cost.py`, see
+[ibm_cost_estimator.md](../../../docs/integrations/ibm_cost_estimator.md))
+charges 7.58 µs for every shot (`PRICING_SHOT_TIME_US`) and 4.39 s per
+job (`PRICING_JOB_OVERHEAD_S`), both fitted to case 1 alone. That
+overestimates the RealAmplitudes runs by 4–17% but charges the tUPS
+runs a third to a half of what IBM billed. Case 1's fit took its billed time as 15 min
+31 s, where the workloads file gives it 13.2 RU, so one RU may not be
+exactly one minute. qiskit-ibm-runtime ships no snapshot of
+`ibm_phoenix`, so the estimate transpiles against `ibm_berlin`'s
+(`PRICING_CALIBRATION`). The fixed cost per job is about half of a
+RealAmplitudes job, so batching (`Reduce_Job_Submissions`) is what
+keeps those down: the twins send 341 jobs over 6 sweeps where the
+unbatched runs sent 1,310.
 
 Wall-clock time is far longer, because every job waits on the previous
 one's result and queues on its own: case 1's 11 minutes of execution

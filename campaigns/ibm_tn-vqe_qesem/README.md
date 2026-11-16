@@ -106,20 +106,21 @@ device, so a difference between them is the device's. All use
 `ExcitationSolve` capped at 12 sweeps on H2/6-31g under `MolMap_sb`,
 with tensored readout correction and batched jobs.
 
-| Case | Repeats | Run | Question | Twin: final state, best measured (mHa above FCI) | Device: final state, best measured | Jobs | QPU time per job | QPU time on `ibm_phoenix` |
+| Case | Repeats | Run | Question | Twin: final state, best measured (mHa above FCI) | Device: final state, best measured | Jobs | QPU time per job | Billed on `ibm_phoenix` (RU) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 202 | RealAmplitudes ×2, VQE, 12,500 shots | Baseline for the TN-VQE gain on a hardware-efficient circuit | 14.6, 22.2 | 15.0, 20.8 | 158 | 5.9 s | 15.5 min (billed) |
-| 2 | 203 | RealAmplitudes ×2, TN-VQE (2 TN layers), 12,500 shots | Does that gain survive the device? | 1.2, 6.1 | 3.4, −0.9 (with case 6, 8 of 12 sweeps) | 158 | 7.2 s | 19 min |
-| 3 | 204 | tUPS 1 layer, VQE, 50,000 shots | Baseline for the TN-VQE gain on a chemistry circuit | 13.5, 120.1 | 21.7, 139.5 | 86 | 18.6 s | 27 min |
-| 4 | 205 | tUPS 1 layer, TN-VQE (2 TN layers), 50,000 shots | Can the network stand in for a tUPS layer on the device? | 4.4, 112.2 | 13.7, 122.8 | 86 | 31.4 s | 45 min |
-| 5 | 206 | tUPS 2 layers, VQE, 50,000 shots | The depth the network stands in for | 1.1, 235.1 | 23.4, 201.9 | 156 | 21.9 s | 57 min |
-| 6 | 207 | Case 2 resumed from its first attempt's sweep 2, 10 sweeps | Finishes case 2 without repeating its first two sweeps | 1.7, 6.1 | 3.4, −0.9 (halted after 6 of 10 sweeps; replayed) | 132 | 7.4 s | 16 min |
-| 7 | 208 | Case 5 cut to 3 sweeps, pinned to qubits `[70, 80, 71, 81]` | Does a region chosen from the calibration give the damping it predicts? | 1.2, 237.5 | 10.4, 420.3 | 50 | 22.2 s | 19 min |
-| 8 | 203 | Case 2 rerun from the start, pinned to case 1's qubits `[102, 103, 93, 83]` | Do case 2's low measured energies follow the qubits or the method? | 1.2, 6.1 | 1.5, 17.6 | 158 | 7.2 s | 19 min |
+| 1 | 202 | RealAmplitudes ×2, VQE, 12,500 shots | Baseline for the TN-VQE gain on a hardware-efficient circuit | 14.6, 22.2 | 15.0, 20.8 | 158 | 5.0 s | 13.2 |
+| 2 | 203 | RealAmplitudes ×2, TN-VQE (2 TN layers), 12,500 shots | Does that gain survive the device? | 1.2, 6.1 | 3.4, −0.9 (with case 6, 8 of 12 sweeps) | 38 | 6.3 s | 4.0 (first attempt, failed) |
+| 3 | 204 | tUPS 1 layer, VQE, 50,000 shots | Baseline for the TN-VQE gain on a chemistry circuit | 13.5, 120.1 | 21.7, 139.5 | 83 | 38.3 s | 53.0 |
+| 4 | 205 | tUPS 1 layer, TN-VQE (2 TN layers), 50,000 shots | Can the network stand in for a tUPS layer on the device? | 4.4, 112.2 | 13.7, 122.8 | 88 | 69.2 s | 101.5 |
+| 5 | 206 | tUPS 2 layers, VQE, 50,000 shots | The depth the network stands in for | 1.1, 235.1 | 23.4, 201.9 | 196 | 63.5 s | 207.5 |
+| 6 | 207 | Case 2 resumed from its first attempt's sweep 2, 10 sweeps | Finishes case 2 without repeating its first two sweeps | 1.7, 6.1 | 3.4, −0.9 (halted after 6 of 10 sweeps; replayed) | 91 | 7.2 s | 10.9 |
+| 7 | 208 | Case 5 cut to 3 sweeps, pinned to qubits `[70, 80, 71, 81]` | Does a region chosen from the calibration give the damping it predicts? | 1.2, 237.5 | 10.4, 420.3 | 50 | 64.6 s | 53.8 |
+| 8 | 203 | Case 2 rerun from the start, pinned to case 1's qubits `[102, 103, 93, 83]` | Do case 2's low measured energies follow the qubits or the method? | 1.2, 6.1 | 1.5, 17.6 | 158 | 6.6 s | 17.4 |
 
 The final-state columns are the final parameters evaluated by noiseless
 statevector; the measured columns are the lowest noisy evaluation the
-run saw. Jobs and QPU time are the twin's until a run is collected.
+run saw. Jobs and usage are IBM's for each run's own jobs
+(`all_time-workloads.csv`), one RU taken as one minute of QPU time.
 
 - **RealAmplitudes VQE (case 1) matches its twin.** Both stay at the
   `hf-approx` local minimum.
@@ -145,8 +146,11 @@ run saw. Jobs and QPU time are the twin's until a run is collected.
   it recovered. Case 7 ran the same circuit for 3 sweeps on a region
   chosen from the calibration, which kept 0.77 of its signal
   ([Layout probe](docs/hardware_runs.md#layout-probe)).
-- **Cost.** About 3.3 h of QPU time for all eight, but wall-clock time runs
-  to days, since every job queues on its own.
+- **Cost.** IBM billed 464 RU (about 7.7 h) for all eight, more than
+  twice the 3.5 h estimated: the estimate charges every shot the same,
+  and a shot of the deeper tUPS circuits takes 1.4–1.9 times a
+  RealAmplitudes one ([Cost](docs/hardware_runs.md#cost)). Wall-clock time runs to days,
+  since every job queues on its own.
 
 ## Open decisions
 
@@ -156,8 +160,8 @@ run saw. Jobs and QPU time are the twin's until a run is collected.
    did, and both pinned regions did well, but a calibration can miss a
    bad region (case 5's), so which to pin is still a judgement per run.
 
-The QPU budget is settled: the hardware runs come to about 3.3 h on
-`ibm_phoenix`, well inside the 12 h target. The earlier 569 h was the
+The QPU budget is settled: the hardware runs were billed about 7.7 h
+on `ibm_phoenix`, inside the 12 h target. The earlier 569 h was the
 same runs on `ibm_berlin` at its 4 ms default rep_delay.
 
 ## References
