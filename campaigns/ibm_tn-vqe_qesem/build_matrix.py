@@ -1832,12 +1832,18 @@ HARDWARE_FIELDNAMES = [*FIELDNAMES[:-1], "Repeats_Case_ID", "Initial_Layout", FI
 # Physical qubits on the device for a hardware case, one per logical qubit;
 # a case not listed lets the transpiler choose. The device's error rates
 # change between calibrations, so the twins carry no layout.
-HARDWARE_INITIAL_LAYOUTS: dict[str, list[int]] = {"7": [70, 80, 71, 81]}
+HARDWARE_INITIAL_LAYOUTS: dict[str, list[int]] = {"7": [70, 80, 71, 81], "8": [102, 103, 93, 83]}
 
 # Short hardware runs pinned to physical qubits, to read a region's damping
 # against its calibration: hardware case -> (the hardware case it shortens,
 # sweeps). Appended to hardware_runs.csv after the resumed runs.
 HARDWARE_PROBES = {"7": (5, 3)}
+
+
+# Hardware runs repeated in full, as hardware case -> the hardware case it
+# reruns. Appended after the layout probes; a rerun differs from its run only
+# in Initial_Layout.
+HARDWARE_RERUNS = {"8": "2"}
 
 
 def _probe_twin_note(hardware_case: str) -> str:
@@ -1906,6 +1912,12 @@ def build_hardware_runs() -> list[dict[str, str]]:
         rows.append(on_device(twin, twin["Case_ID"],
                               f"Hardware case {run} cut to {sweeps} sweeps on pinned qubits, "
                               f"to compare the region's damping with its calibration."))
+    for hardware_case, run in HARDWARE_RERUNS.items():
+        if hardware_case != str(len(rows) + 1):
+            raise ValueError(f"rerun {hardware_case} would be hardware case {len(rows) + 1}")
+        twin_case, why = HARDWARE_REPEATS[int(run) - 1]
+        rows.append(on_device(screen[str(twin_case)], str(twin_case),
+                              f"Hardware case {run} rerun from the start on pinned qubits. {why}"))
     # write_csv numbers the rows from 1 in this order.
     for number, row in enumerate(rows, start=1):
         layout = HARDWARE_INITIAL_LAYOUTS.get(str(number))
