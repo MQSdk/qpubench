@@ -112,9 +112,10 @@ with tensored readout correction and batched jobs.
 | 2 | 203 | RealAmplitudes ×2, TN-VQE (2 TN layers), 12,500 shots | Does that gain survive the device? | 1.2, 6.1 | 3.4, −0.9 (with case 6, 8 of 12 sweeps) | 158 | 7.2 s | 19 min |
 | 3 | 204 | tUPS 1 layer, VQE, 50,000 shots | Baseline for the TN-VQE gain on a chemistry circuit | 13.5, 120.1 | 21.7, 139.5 | 86 | 18.6 s | 27 min |
 | 4 | 205 | tUPS 1 layer, TN-VQE (2 TN layers), 50,000 shots | Can the network stand in for a tUPS layer on the device? | 4.4, 112.2 | 13.7, 122.8 | 86 | 31.4 s | 45 min |
-| 5 | 206 | tUPS 2 layers, VQE, 50,000 shots | The depth the network stands in for | 1.1, 235.1 | | 194 | 22.1 s | 71 min |
+| 5 | 206 | tUPS 2 layers, VQE, 50,000 shots | The depth the network stands in for | 1.1, 235.1 | 23.4, 201.9 | 156 | 21.9 s | 57 min |
 | 6 | 207 | Case 2 resumed from its first attempt's sweep 2, 10 sweeps | Finishes case 2 without repeating its first two sweeps | 1.7, 6.1 | 3.4, −0.9 (halted after 6 of 10 sweeps; replayed) | 132 | 7.4 s | 16 min |
 | 7 | 208 | Case 5 cut to 3 sweeps, pinned to qubits `[70, 80, 71, 81]` | Does a region chosen from the calibration give the damping it predicts? | 1.2, 237.5 | 10.4, 420.3 | 50 | 22.2 s | 19 min |
+| 8 | 203 | Case 2 rerun from the start, pinned to case 1's qubits `[102, 103, 93, 83]` | Do case 2's low measured energies follow the qubits or the method? | 1.2, 6.1 | 1.5, 17.6 | 158 | 7.2 s | 19 min |
 
 The final-state columns are the final parameters evaluated by noiseless
 statevector; the measured columns are the lowest noisy evaluation the
@@ -122,14 +123,14 @@ run saw. Jobs and QPU time are the twin's until a run is collected.
 
 - **RealAmplitudes VQE (case 1) matches its twin.** Both stay at the
   `hf-approx` local minimum.
-- **RealAmplitudes TN-VQE (cases 2 and 6) keeps most of the network's
-  gain**, 3.4 mHa against VQE's 15.0, but stalls there while its twin
-  descends to 1.0–1.6. Its measured energies read about 9 mHa lower
-  than case 1's, some below FCI, for a reason not yet found, so its
-  best measured value does not compare with case 1's
-  ([details](docs/hardware_runs.md#low-measured-energies-on-cases-2-and-6)).
-  Two interruptions, neither from the run itself, were recovered by
-  replaying IBM's job files offline.
+- **RealAmplitudes TN-VQE keeps the network's gain on the device.**
+  Rerun on case 1's qubits (case 8), it ends at 1.5 mHa against its
+  twin's 1.2 and VQE's 15.0. Cases 2 and 6, on other qubits, stalled at
+  3.4, and their measured energies read about 9 mHa low, some below
+  FCI. Case 8's read normally, so that came from those qubits, not
+  from TN-VQE ([details](docs/hardware_runs.md#low-measured-energies-on-cases-2-and-6)).
+  Case 2's two interruptions, neither from the run itself, were
+  recovered by replaying IBM's job files offline.
 - **The tUPS runs stall on the device.** VQE (case 3) ends at 21.7
   against its twin's 13.5, and TN-VQE (case 4) at 13.7 against 4.4, so
   the network's gain over VQE survives (8 mHa) but at a higher level.
@@ -137,22 +138,25 @@ run saw. Jobs and QPU time are the twin's until a run is collected.
   correction cannot remove, and it moves the minimum. Case 3 also lost a
   qubit region partway through, which pinning runs to physical qubits
   (`Initial_Layout`) now guards against.
-- **2-layer tUPS (case 5, running) keeps 0.29 of its signal** on the
-  qubits the transpiler chose, against 0.47 their calibration predicts.
-  Case 7 runs the same circuit for 3 sweeps on a region chosen from the
-  calibration, to see whether such a choice can be trusted
+- **2-layer tUPS VQE (case 5) fails on the device**: 23.4 mHa against
+  its twin's 1.1, no better than 1-layer tUPS (case 3). It kept 0.29
+  of its signal on the qubits the transpiler chose, against 0.47 their
+  calibration predicts, and its first sweeps went up to 974 mHa before
+  it recovered. Case 7 ran the same circuit for 3 sweeps on a region
+  chosen from the calibration, which kept 0.77 of its signal
   ([Layout probe](docs/hardware_runs.md#layout-probe)).
-- **Cost.** About 3 h of QPU time for all six, but wall-clock time runs
+- **Cost.** About 3.3 h of QPU time for all eight, but wall-clock time runs
   to days, since every job queues on its own.
 
 ## Open decisions
 
-1. **Physical qubits for the remaining runs.** `HARDWARE_INITIAL_LAYOUTS`
-   is empty, so the transpiler still chooses the qubits per evaluation.
-   Pinning a run to one healthy region would have kept case 3 off the
-   region that failed mid-run; which region to pin is open.
+1. **Physical qubits for any further runs.** Cases 7 and 8 are pinned
+   (`HARDWARE_INITIAL_LAYOUTS`); cases 1–6 let the transpiler choose.
+   Pinning keeps a run off a region that fails mid-run, as case 3's
+   did, and both pinned regions did well, but a calibration can miss a
+   bad region (case 5's), so which to pin is still a judgement per run.
 
-The QPU budget is settled: the hardware runs come to about 3 h on
+The QPU budget is settled: the hardware runs come to about 3.3 h on
 `ibm_phoenix`, well inside the 12 h target. The earlier 569 h was the
 same runs on `ibm_berlin` at its 4 ms default rep_delay.
 

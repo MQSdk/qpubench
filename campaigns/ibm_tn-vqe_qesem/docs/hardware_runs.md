@@ -103,14 +103,17 @@ whatever θ it is read at: the spread between jobs, about ±4 mHa, the
 same as case 1's, and the same point measured on two days (case 2's
 sweep 2, which case 6 resumes from) read 4.4 and 7.7 mHa high.
 
-Why the TN-VQE points read about 9 mHa lower on average is open. It is
-not the damping, which is 0.98–0.99 on all three runs, nor decay
-towards |0000⟩, which is the Hartree-Fock state, 25–28 mHa above FCI,
-in both the plain and the network's frame. Case 1 ran on
+The low reading follows the qubits, not the method. Case 1 ran on
 {83, 92, 93, 102, 103} and cases 2 and 6 on {92, 101–103, 112–114}, so
-the qubits differ with the method, and these runs cannot separate the
-two. Either way, a TN-VQE run's measured energy on the device does not
-compare with a VQE run's: the final-state energies do.
+case 8 reruns case 2 pinned to case 1's chain `[102, 103, 93, 83]`.
+There it reads 15.4 mHa above its exact energy on average (13.0–19.0
+after its first sweep), next to case 1's 9.4 and twin 203's 11.9, and
+never near FCI. It is not the damping, which is 0.98–0.99 on cases 1, 2
+and 6, nor decay towards |0000⟩, which is the Hartree-Fock state,
+25–28 mHa above FCI, in both the plain and the network's frame; what in
+{101–103, 112–114} reads low is not known. A measured energy on the
+device compares between runs only on the same qubits; the final-state
+energies compare anywhere.
 
 ## Qubit layout
 
