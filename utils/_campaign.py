@@ -32,6 +32,9 @@ Optional:
     PRICING_SHOT_TIME_US
                      PRICING_DEVICE's time per shot, in place of
                      rep_delay + circuit duration
+    PRICING_SHOT_TIME_PER_CZ_US
+                     added to PRICING_SHOT_TIME_US for each two-qubit gate
+                     in the transpiled circuit
     PRICING_JOB_OVERHEAD_S
                      PRICING_DEVICE's fixed seconds per job, in place of
                      the measurement method's default

@@ -21,12 +21,12 @@ and means nothing on the simulator.
 
 ## Jobs and QPU time
 
-The results table's Jobs column counts each run's measuring jobs, one to three batched evaluations
-each, and its one readout-calibration job, as its twin submitted them
-(case 1: as it ran). The time per job is the run's average under the
-model fitted to case 1 (4.39 s per job plus 7.58 µs per shot, see
-[Cost](#cost) below): the fixed part is most of it at 12,500 shots and 15–25%
-at 50,000.
+The results table's Jobs column counts each run's jobs as IBM ran them:
+its measuring jobs, one to three batched evaluations each, and its one
+readout-calibration job. The time per job is the run's billed usage
+(see [Cost](#cost) below) over those jobs: the fixed part is a third to half
+of it at 12,500 shots on RealAmplitudes and 3–6% on tUPS at
+50,000.
 
 ## Sweep cap
 
@@ -205,12 +205,15 @@ tUPS (75) and 25 µs on 2-layer tUPS (146), within 1.7 s per job.
 
 The estimate (`utils/estimate_ibm_cost.py`, see
 [ibm_cost_estimator.md](../../../docs/integrations/ibm_cost_estimator.md))
-charges 7.58 µs for every shot (`PRICING_SHOT_TIME_US`) and 4.39 s per
-job (`PRICING_JOB_OVERHEAD_S`), both fitted to case 1 alone. That
-overestimates the RealAmplitudes runs by 4–17% but charges the tUPS
-runs a third to a half of what IBM billed. Case 1's fit took its billed time as 15 min
-31 s, where the workloads file gives it 13.2 RU, so one RU may not be
-exactly one minute. qiskit-ibm-runtime ships no snapshot of
+uses this fit (`PRICING_JOB_OVERHEAD_S`, `PRICING_SHOT_TIME_US`,
+`PRICING_SHOT_TIME_PER_CZ_US`) and gives each run within 13% of its
+bill, 7.4 h for all eight. It is low on the 2-layer tUPS runs (cases 5
+and 7, 0.87–0.88), whose CZ count it takes from an unpinned transpile
+against `ibm_berlin`. Before the CZ term it charged every shot 7.58 µs
+and every job 4.39 s, fitted to case 1 alone, which priced the tUPS
+runs at a third to a half of their bill. Case 1's fit took its billed
+time as 15 min 31 s, where the workloads file gives it 13.2 RU, so one
+RU may not be exactly one minute. qiskit-ibm-runtime ships no snapshot of
 `ibm_phoenix`, so the estimate transpiles against `ibm_berlin`'s
 (`PRICING_CALIBRATION`). The fixed cost per job is about half of a
 RealAmplitudes job, so batching (`Reduce_Job_Submissions`) is what

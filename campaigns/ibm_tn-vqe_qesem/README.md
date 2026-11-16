@@ -147,9 +147,10 @@ run saw. Jobs and usage are IBM's for each run's own jobs
   chosen from the calibration, which kept 0.77 of its signal
   ([Layout probe](docs/hardware_runs.md#layout-probe)).
 - **Cost.** IBM billed 464 RU (about 7.7 h) for all eight, more than
-  twice the 3.5 h estimated: the estimate charges every shot the same,
-  and a shot of the deeper tUPS circuits takes 1.4–1.9 times a
-  RealAmplitudes one ([Cost](docs/hardware_runs.md#cost)). Wall-clock time runs to days,
+  twice the 3.5 h first estimated, since a shot of the deeper tUPS
+  circuits takes 1.4–1.9 times a RealAmplitudes one. The estimate now
+  charges for that and comes within 13% of each run's bill
+  ([Cost](docs/hardware_runs.md#cost)). Wall-clock time runs to days,
   since every job queues on its own.
 
 ## Open decisions

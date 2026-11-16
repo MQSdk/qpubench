@@ -43,8 +43,10 @@ The device priced against is the campaign's PRICING_DEVICE (see
 transpiled against another's (`--calibration`, or the campaign's
 PRICING_CALIBRATION) and given its own measured time per shot
 (`--shot-time`, or PRICING_SHOT_TIME_US), which then replaces
-rep_delay + circuit duration, and its own fixed seconds per job
-(`--job-overhead`, or PRICING_JOB_OVERHEAD_S).
+rep_delay + circuit duration, plus a time per shot for each two-qubit
+gate in the circuit (`--shot-time-per-cz`, or PRICING_SHOT_TIME_PER_CZ_US),
+and its own fixed seconds per job (`--job-overhead`, or
+PRICING_JOB_OVERHEAD_S).
 
 Run:
     PYTHONPATH=src python utils/estimate_ibm_cost.py [--campaign NAME] [--device ibm_...]
@@ -274,14 +276,17 @@ def estimate_full_csv_study(
     rows: list[dict[str, str]], campaign, device: str, csv_path: pathlib.Path,
     rep_delay_s: float, records: dict[str, dict] | None = None,
     shot_time_s: float | None = None, job_overhead_s: float | None = None,
+    shot_time_per_cz_s: float = 0.0,
 ) -> list[tuple[dict[str, str], int, float, str, float]]:
     """(row, jobs, circuits per job, count source, QPU seconds) per row.
 
     `device` is the calibration transpiled against. `records`, by Case_ID,
     stands in for the collected runs, for pricing a run cut short or
     otherwise changed. `shot_time_s`, where given, is the device's time
-    per shot in place of rep_delay + circuit duration; `job_overhead_s`
-    its fixed seconds per job in place of the measurement method's.
+    per shot in place of rep_delay + circuit duration, to which
+    `shot_time_per_cz_s` adds its time per shot for each two-qubit gate
+    of the transpiled circuit; `job_overhead_s` its fixed seconds per job
+    in place of the measurement method's.
 
     Transpiles are cached per distinct circuit; the measurement basis
     change adds a few gates against the rep_delay, so it is left out.
@@ -317,7 +322,8 @@ def estimate_full_csv_study(
 
         overhead = (job_overhead_s if job_overhead_s is not None
                     else _JOB_OVERHEAD_S[row["Measurement_Method"]])
-        per_shot = shot_time_s if shot_time_s is not None else rep_delay_s + duration
+        per_shot = (shot_time_s + shot_time_per_cz_s * cache[key].two_qubit_gate_count
+                    if shot_time_s is not None else rep_delay_s + duration)
         per_circuit = shots * per_shot
         record, whose = _record_for(row, records, twin_records)
         measured = record.get("circuits_measured")
@@ -394,6 +400,11 @@ def main() -> None:
              "PRICING_JOB_OVERHEAD_S, if set, else by measurement method)",
     )
     parser.add_argument(
+        "--shot-time-per-cz", type=float, default=None, metavar="US",
+        help="added to --shot-time for each two-qubit gate in the circuit "
+             "(default: the campaign's PRICING_SHOT_TIME_PER_CZ_US, if set, else 0)",
+    )
+    parser.add_argument(
         "--csv", type=pathlib.Path, default=None,
         help="price this matrix instead of the campaign's own CSV",
     )
@@ -419,6 +430,11 @@ def main() -> None:
     shot_time_s = shot_time_us * 1e-6 if shot_time_us is not None else None
     job_overhead_s = args.job_overhead if args.job_overhead is not None else (
         getattr(campaign, "PRICING_JOB_OVERHEAD_S", None) if args.device is None else None)
+    per_cz_us = args.shot_time_per_cz if args.shot_time_per_cz is not None else (
+        getattr(campaign, "PRICING_SHOT_TIME_PER_CZ_US", None) if args.device is None else None)
+    per_cz_s = (per_cz_us or 0.0) * 1e-6
+    if per_cz_s and shot_time_s is None:
+        raise SystemExit("--shot-time-per-cz adds to --shot-time; set that too")
 
     print(f"Pricing {csv_path.resolve().relative_to(_REPO_ROOT)} against {device}"
           + (f", transpiled against {calibration}'s calibration" if calibration != device else "")
@@ -428,7 +444,8 @@ def main() -> None:
     rep_delay_s = (args.rep_delay * 1e-6 if args.rep_delay is not None
                    else default_rep_delay(calibration))
     if shot_time_s is not None:
-        print(f"{shot_time_us:,.2f} us per shot (set), in place of rep_delay + circuit duration")
+        print(f"{shot_time_us:,.2f} us per shot (set), in place of rep_delay + circuit duration"
+              + (f", plus {per_cz_us:,.4f} us per two-qubit gate" if per_cz_s else ""))
     if job_overhead_s is not None:
         print(f"{job_overhead_s:,.2f} s per job (set)")
     if shot_time_s is not None or job_overhead_s is not None:
@@ -439,7 +456,8 @@ def main() -> None:
     minimal = estimate_minimal_open_plan_study(calibration, rep_delay_s)
     minimal_s = (
         (job_overhead_s if job_overhead_s is not None else minimal.per_sub_job_overhead_s)
-        + (_DEFAULT_SHOTS * shot_time_s if shot_time_s is not None
+        + (_DEFAULT_SHOTS * (shot_time_s + per_cz_s * minimal.two_qubit_gate_count)
+           if shot_time_s is not None
            else minimal.estimated_qpu_time_s - minimal.per_sub_job_overhead_s))
     print(f"  {minimal.num_qubits} qubits, depth={minimal.depth}, "
           f"{minimal.two_qubit_gate_count} 2Q gates, "
@@ -454,7 +472,8 @@ def main() -> None:
     print(f"\n=== {len(rows)} measuring rows, each at its run's jobs or its Quantum_Eval_Budget, "
           f"priced as hardware runs ===")
     priced = estimate_full_csv_study(rows, campaign, calibration, csv_path, rep_delay_s,
-                                     shot_time_s=shot_time_s, job_overhead_s=job_overhead_s)
+                                     shot_time_s=shot_time_s, job_overhead_s=job_overhead_s,
+                                     shot_time_per_cz_s=per_cz_s)
     _print_rows(priced)
     total = sum(seconds for *_, seconds in priced)
     print(f"\n  {total:,.0f}s ({total / 3600:,.1f} h) total QPU time")

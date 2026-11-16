@@ -176,14 +176,19 @@ unbatched run is marked `unbatched`.
 
 **A device with no snapshot.** `--calibration NAME` transpiles against
 another device's snapshot, `--shot-time US` replaces rep_delay +
-circuit duration with the device's own time per shot, and
-`--job-overhead S` replaces the fixed seconds per job; a campaign can
-set them as `PRICING_CALIBRATION`, `PRICING_SHOT_TIME_US` and
+circuit duration with the device's own time per shot,
+`--shot-time-per-cz US` adds to it for each two-qubit gate of the
+transpiled circuit, and `--job-overhead S` replaces the fixed seconds
+per job; a campaign can set them as `PRICING_CALIBRATION`,
+`PRICING_SHOT_TIME_US`, `PRICING_SHOT_TIME_PER_CZ_US` and
 `PRICING_JOB_OVERHEAD_S`. The substitution is the caller's, named on the
 command line or in the campaign, never the library's: `ibm_phoenix`
 (Nighthawk r2) is priced against `ibm_berlin`'s snapshot (Nighthawk r1)
-at 7.58 µs per shot and 4.39 s per job, both fitted to a run's billed
-usage (IBM states 109.7 kHz MCPS, 9.12 µs, and about 2 s).
+at 12.81 µs per shot plus 0.0865 µs per shot per CZ, and 2.25 s per
+job, fitted to every billed job of the `ibm_tn-vqe_qesem` hardware runs
+(IBM states 109.7 kHz MCPS, 9.12 µs, and about 2 s). Without the CZ
+term a flat time per shot fitted to a shallow circuit prices a deep one
+at a third to a half of its bill.
 
 **Jobs come from the run where there is one.** Every call that measures
 anything is one job. tn-vqe logs per call how many circuits it measured

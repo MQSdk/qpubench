@@ -20,12 +20,13 @@ RESULTS_DIR = DIR / "results"
 
 # The device this campaign buys QPU time on, in IBM's us-east data centre.
 # qiskit-ibm-runtime ships no snapshot of it, so the estimate transpiles
-# against ibm_berlin's (Nighthawk r1, against Phoenix's r2). The time per
-# shot and per job are fitted to hardware case 1's billed usage.
+# against ibm_berlin's (Nighthawk r1, against Phoenix's r2). The times per
+# job, per shot and per shot per CZ are fitted to every billed hardware job.
 PRICING_DEVICE = "ibm_phoenix"
 PRICING_CALIBRATION = "ibm_berlin"
-PRICING_SHOT_TIME_US = 7.58
-PRICING_JOB_OVERHEAD_S = 4.39
+PRICING_SHOT_TIME_US = 12.81
+PRICING_SHOT_TIME_PER_CZ_US = 0.0865
+PRICING_JOB_OVERHEAD_S = 2.25
 
 
 # --- Hamiltonians ---------------------------------------------------------
